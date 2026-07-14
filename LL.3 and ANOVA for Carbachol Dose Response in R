@@ -1,4 +1,4 @@
-
+# insert data as a vector. here "Female" is the female C57 Naive dataset and "At2ko" is the female AT2KO dataset. The following was repeated in a separate file for the male C57 and male At2ko datasets
 library(dplyr)
 library(tidyr)
 library(ggplot2)
