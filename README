@@ -1,3 +1,9 @@
-AI assistance statement:# Generative AI was used in developing this code, specifically ChatGPT (GPT Code Copilot 5.4) with the GPT-5.4 Thinking model. All final decisions, verification, and responsibility for the code remain with the authors.
+#AI assistance statement:
+# Generative AI was used in developing this code, specifically ChatGPT (GPT Code Copilot 5.4) with the GPT-5.4 Thinking model. 
+#All final decisions, verification, and responsibility for the code remain with the authors.
 
-# Carbachol LL.3: Put in data as a vector in Rstudio. The code elongates and mutates the data for unput into the LL.3 model. Then fits the model for each sex/genotype/treatment curve. Then ANOVA comparisons for DMSO vs. C21 treatment within each sex/genotype.
+# Carbachol LL.3: 
+#Put in data as a vector in Rstudio. 
+#The code elongates and mutates the data for unput into the LL.3 model. 
+#Then fits the model for each sex/genotype/treatment curve. 
+#Then ANOVA comparisons for DMSO vs. C21 treatment within each sex/genotype.
