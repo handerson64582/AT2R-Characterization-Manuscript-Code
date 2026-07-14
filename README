@@ -1,0 +1,1 @@
+# Carbachol LL.3: Put in data as a vector in Rstudio. The code elongates and mutates the data for unput into the LL.3 model. Then fits the model for each sex/genotype/treatment curve. Then ANOVA comparisons for DMSO vs. C21 treatment within each sex/genotype.
