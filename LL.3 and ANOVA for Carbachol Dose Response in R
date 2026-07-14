@@ -95,3 +95,44 @@ pred_grid <- bind_rows(
     Treatment = factor(Treatment, levels = c("DMSO", "C21")),
     Group = paste(Sex, Treatment, sep = "_")
   )
+library(drc)
+library(dplyr)
+
+run_within_sex_tests <- function(all_long, sex_name) {
+  dat <- all_long %>%
+    filter(Sex == sex_name) %>%
+    mutate(Treatment = factor(Treatment, levels = c("DMSO", "C21")))
+
+  fit_null <- drm(
+    Response_adj ~ Dose,
+    data = dat,
+    fct = LL.3(names = c("Slope", "Upper", "ED50")),
+    control = drmc(errorm = FALSE, maxIt = 1000)
+  )
+
+  fit_2curves <- drm(
+    Response_adj ~ Dose,
+    curveid = Treatment,
+    data = dat,
+    fct = LL.3(names = c("Slope", "Upper", "ED50")),
+    control = drmc(errorm = FALSE, maxIt = 1000)
+  )
+
+  an <- anova(fit_null, fit_2curves)
+
+  cat("\n====================================================\n")
+  cat(sprintf("Within-%s: DMSO vs C21 (LL.3)\n", sex_name))
+  cat("Global curve difference (any parameter):\n")
+  print(an)
+
+  cat("\nParameter-wise comparisons (ratio vs reference level):\n")
+  cat("\nSlope:\n"); print(compParm(fit_2curves, "Slope"))
+  cat("\nUpper:\n"); print(compParm(fit_2curves, "Upper"))
+  cat("\nED50:\n");  print(compParm(fit_2curves, "ED50"))
+
+  invisible(list(fit_null = fit_null, fit_2curves = fit_2curves, anova = an))
+}
+
+# Run both
+res_female <- run_within_sex_tests(all_long, "Female")
+res_at2kof <- run_within_sex_tests(all_long, "at2kof")
