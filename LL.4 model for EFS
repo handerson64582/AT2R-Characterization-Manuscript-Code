@@ -1,0 +1,226 @@
+```{r}
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(drc)
+  library(ggplot2)
+  library(purrr)
+  library(tibble)
+  library(stringr)
+})
+
+theme_set(theme_bw(base_size = 12))
+
+# --- Step 0: Enter the frequency dataset -------------------------------------
+freq_data <- data.frame(
+  Frequency = c(0.5, 1, 2, 5, 10, 20, 50, 100),
+#data: c57f
+  # Vehicle
+  Vehicle_Y1 = c(0.765, 0.739, 1.088, 2.283, 5.284, 9.587, 11.984, 11.655),
+  Vehicle_Y2 = c(0.876, 0.906, 1.151, 2.373, 5.128, 10.011, 13.177, 12.945),
+  Vehicle_Y3 = c(0.943, 0.922, 1.230, 2.701, 6.494, 11.527, 13.632, 13.105),
+  Vehicle_Y4 = c(0.691, 0.674, 0.901, 1.757, 3.917, 7.398, 9.424, 9.200),
+  Vehicle_Y5 = c(0.813, 0.772, 1.074, 2.214, 4.919, 9.067, 10.928, 10.580),
+
+  # C21
+  C21_Y1 = c(0.732, 0.718, 1.054, 2.048, 4.445, 8.795, 11.857, 11.508),
+  C21_Y2 = c(0.823, 0.811, 1.127, 2.200, 4.794, 9.791, 13.124, 12.653),
+  C21_Y3 = c(0.909, 0.883, 1.239, 2.512, 5.693, 10.978, 13.868, 13.156),
+  C21_Y4 = c(0.578, 0.561, 0.712, 1.221, 2.535, 5.579, 7.979, 7.976),
+  C21_Y5 = c(0.711, 0.726, 1.043, 1.928, 3.989, 7.972, 10.371, 10.054)
+)
+
+stopifnot(all(complete.cases(freq_data)))
+
+# --- Step 1: Reshape to long format ------------------------------------------
+freq_long <- freq_data %>%
+  tidyr::pivot_longer(
+    cols = -Frequency,
+    names_to = "Treatment_Animal",
+    values_to = "Response"
+  ) %>%
+  dplyr::mutate(
+    Treatment = dplyr::case_when(
+      grepl("^Vehicle_", Treatment_Animal) ~ "Vehicle",
+      grepl("^C21_", Treatment_Animal) ~ "C21",
+      TRUE ~ NA_character_
+    ),
+    Treatment = factor(Treatment, levels = c("Vehicle", "C21")),
+    Strip = stringr::str_extract(Treatment_Animal, "Y\\d+"),
+    Response_adj = pmax(Response, 0) + 1e-6
+  ) %>%
+  dplyr::filter(
+    !is.na(Frequency),
+    Frequency > 0,
+    !is.na(Response_adj),
+    !is.na(Treatment),
+    !is.na(Strip)
+  )
+
+# --- Step 2: Fit LL.3 curves --------------------------------------------------
+# LL.3: lower fixed at 0, parameters = Slope, Upper, EC50
+
+freq_fit_full <- drm(
+  Response_adj ~ Frequency,
+  curveid = Treatment,
+  data = freq_long,
+  fct = LL.4(names = c("Slope", "Lower", "Upper", "EC50")),
+  control = drmc(errorm = FALSE, maxIt = 500)
+)
+
+print(summary(freq_fit_full))
+
+# --- Step 3: Fit null (shared) curve -----------------------------------------
+freq_fit_null <- drm(
+  Response_adj ~ Frequency,
+  data = freq_long,
+  fct = LL.4(names = c("Slope", "Lower", "Upper", "EC50")),
+  control = drmc(errorm = FALSE, maxIt = 500)
+)
+
+# --- Step 4: Global across-groups ANOVA --------------------------------------
+anova_res <- anova(freq_fit_null, freq_fit_full)
+print(anova_res)
+
+extract_p_value <- function(anova_obj) {
+  out <- tryCatch({
+    an_df <- as.data.frame(anova_obj)
+    pcol <- grep("Pr\\(|p value|p-value|P\\(", names(an_df), value = TRUE)[1]
+    if (length(pcol) == 0 || is.na(pcol)) return(NA_real_)
+    as.numeric(an_df[nrow(an_df), pcol, drop = TRUE])
+  }, error = function(e) NA_real_)
+  out
+}
+
+p_value <- extract_p_value(anova_res)
+print(p_value)
+
+# --- Step 5: Optional parameter comparisons ----------------------------------
+param_tests <- lapply(c("Slope", "Upper", "EC50"), function(p) {
+  out <- tryCatch(compParm(freq_fit_full, p), error = function(e) NULL)
+  if (is.null(out)) return(NULL)
+
+  df <- as.data.frame(out)
+  if (ncol(df) >= 4) {
+    names(df)[1:4] <- c("Estimate", "SE", "t_value", "p_value")
+  }
+
+  cbind(
+    Parameter = p,
+    Contrast = rownames(out),
+    df,
+    row.names = NULL
+  )
+})
+
+param_tests <- dplyr::bind_rows(param_tests)
+print(param_tests)
+
+# --- Step 6: Group summary for mean ± SEM ------------------------------------
+group_summary <- freq_long %>%
+  dplyr::group_by(Treatment, Frequency) %>%
+  dplyr::summarise(
+    n = dplyr::n(),
+    Mean = mean(Response_adj, na.rm = TRUE),
+    SD = sd(Response_adj, na.rm = TRUE),
+    SEM = SD / sqrt(n),
+    .groups = "drop"
+  )
+
+print(group_summary)
+
+# --- Step 7: Prepare smooth predictions from the full model -------------------
+min_log <- log10(min(freq_long$Frequency))
+max_log <- log10(max(freq_long$Frequency))
+
+pred_grid <- expand.grid(
+  logFreq = seq(min_log, max_log, length.out = 500),
+  Treatment = levels(freq_long$Treatment)
+) %>%
+  dplyr::mutate(
+    Frequency = 10^logFreq
+  )
+
+pred_grid$Response_hat <- as.numeric(
+  predict(freq_fit_full, newdata = pred_grid)
+)
+
+# --- Step 8: Build p-value label ---------------------------------------------
+p_label <- if (!is.na(p_value)) {
+  if (p_value < 1e-4) {
+    "p < 0.0001"
+  } else {
+    paste0("p = ", sprintf("%.6f", p_value))
+  }
+} else {
+  "p = NA"
+}
+
+group_plot <- ggplot() +
+  geom_errorbar(
+    data = group_summary,
+    aes(
+      x = Frequency,
+      ymin = Mean - SEM,
+      ymax = Mean + SEM,
+      color = Treatment
+    ),
+    width = 0.06,
+    linewidth = 0.5
+  ) +
+  geom_point(
+    data = group_summary,
+    aes(
+      x = Frequency,
+      y = Mean,
+      color = Treatment
+    ),
+    size = 2.8
+  ) +
+  geom_line(
+    data = dplyr::filter(pred_grid, Treatment == "Vehicle"),
+    aes(x = Frequency, y = Response_hat),
+    color = "aquamarine4",
+    linewidth = 1.05,
+    linetype = "solid"
+  ) +
+  geom_line(
+    data = dplyr::filter(pred_grid, Treatment == "C21"),
+    aes(x = Frequency, y = Response_hat),
+    color = "deeppink3",
+    linewidth = 1.05,
+    linetype = "dotted"
+  ) +
+  scale_x_log10(
+    breaks = c(0.5, 1, 2, 5, 10, 20, 50, 100),
+    minor_breaks = NULL
+  ) +
+  scale_y_continuous(
+    limits = c(0, 15)
+  ) +
+  scale_color_manual(
+    values = c(Vehicle = "aquamarine4", C21 = "deeppink3")
+  ) +
+  labs(
+    x = "Frequency (Hz)",
+    y = "% Relative to High K / BW (mg)",
+    title = "Females"
+  ) +
+  theme_classic(base_size = 14) +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(
+      hjust = 0.5,
+      face = "bold"
+    )
+  )
+
+print(group_plot)
+
+   ggsave("groupc57f.pdf", group_plot,   width = 5,
+  height = 4, units="in",
+  dpi = 600)
+
+```
+
