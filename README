@@ -6,4 +6,12 @@
 #Put in data as a vector in Rstudio. 
 #The code elongates and mutates the data for unput into the LL.3 model. 
 #Then fits the model for each sex/genotype/treatment curve. 
-#Then ANOVA comparisons for DMSO vs. C21 treatment within each sex/genotype.
+#Then ANOVA comparisons for Vehicle vs. C21 treatment within each sex/genotype.
+#compparm() function compared individual paramters
+
+# EFS LL.4: 
+#Put in data as a vector in Rstudio. 
+#The code elongates and mutates the data for unput into the LL.4 model. 
+#Then fits the model for each sex/genotype/treatment curve. 
+#Then ANOVA comparisons for Vehicle vs. C21 treatment within each sex/genotype.
+#compparm() function compared individual paramters
