@@ -1,8 +1,53 @@
+```{r}
 # insert data as a vector. here "Female" is the female C57 Naive dataset and "At2ko" is the female AT2KO dataset. The following was repeated in a separate file for the male C57 and male At2ko datasets
 library(dplyr)
 library(tidyr)
 library(ggplot2)
 library(drc)
+
+#A is Vehicle, b is C21
+AT2KOF_data <- data.frame(
+  log10_dose = c(-8.00, -7.40, -6.85, -6.36, -5.84, -5.35, -4.84, -4.35),
+
+  A_Y1 = c(0.542, 0.903, 7.551, 36.488, 82.876, 113.656, 126.156, 109.827),
+  A_Y2 = c(0.073, 0.219, 7.631, 30.522, 77.583, 112.596, 134.319, 121.833),
+  A_Y3 = c(-0.079, 0.550, 8.622, 39.230, 90.252, 119.471, 135.325, 126.625),
+  A_Y4 = c(0.115, 0.718, 11.373, 30.356, 64.848, 101.264, 125.933, 118.581),
+  A_Y5 = c(-0.402, 0.292, 2.592, 30.334, 63.515, 102.026, 132.250, 128.345),
+  A_Y6 = c(-3.144, -3.093, 1.876, 24.138, 64.452, 105.578, 141.329, 127.688),
+  A_Y7 = c(0.503, 0.503, 6.588, 38.638, 76.661, 116.695, 131.602, 113.680),
+
+  B_Y1 = c(0.270, 1.348, 6.794, 26.638, 61.041, 103.802, 131.572, 120.787),
+  B_Y2 = c(0.889, 1.455, 11.800, 42.756, 76.137, 123.176, 145.686, 131.542),
+  B_Y3 = c(-0.078, -0.389, 4.400, 24.299, 55.919, 94.821, 119.003, 105.530),
+  B_Y4 = c(1.340, 1.230, 14.944, 39.930, 87.406, 131.338, 150.321, 134.423),
+  B_Y5 = c(-0.370, 0.863, 5.798, 51.891, 87.788, 108.018, 121.217, 102.508),
+  B_Y6 = c(0.282, 1.024, 9.566, 49.771, 87.681, 127.956, 150.053, 129.792),
+  B_Y7 = c(0.229, 0.620, 8.913, 32.746, 66.601, 103.297, 124.192, 93.797)
+)
+
+
+C57F_data <- data.frame(
+  log10_dose = c(-8.00, -7.40, -6.85, -6.36, -5.84, -5.35, -4.84, -4.35),
+  A_Y1 = c(0.542, 1.760, 4.171, 27.596, 71.903, 122.492, 139.228, 130.020),
+  A_Y2 = c(0.538, 0.710, 7.406, 29.989, 72.939, 110.958, 130.635, 126.889),
+  A_Y3 = c(0.974, 0.771, 3.449, 20.897, 49.706, 76.324, 111.057, 112.761),
+  A_Y4 = c(-0.308, 0.137, 6.564, 34.803, 80.000, 127.350, 137.402, 136.103),
+  A_Y5=c(0.593,	1.050,	9.674,	41.250,	83.733,	123.660,	145.289,	129.683),
+  A_Y6=c(0.718,	1.501,	11.572,	29.560,	65.057,	96.400,	120.370,	124.524),
+  A_Y7=c(0.420,	1.215,	8.036,	29.993,	65.966,	102.873,	128.895,	127.213),
+  A_Y8=c(0.073,	0.399,	4.243,	38.513,	76.410,	113.871,	131.423,	107.561),
+  A_Y9=c(0.168,	0.950,	9.580,	26.762,	88.563,	117.749,	116.548,	103.421),
+
+  B_Y1 = c(0.348, 0.826, 3.132, 16.964, 39.234, 76.990, 112.397, 107.351),
+  B_Y2 = c(0.871, 0.344, 6.807, 28.719, 62.915, 102.407, 132.569, 126.518),
+  B_Y3 = c(0.533, 1.723, 4.481, 37.663, 86.887, 110.262, 127.056, 112.988),
+  B_Y4 = c(0.914, 0.359, 6.401, 25.082, 55.617, 89.974, 113.292, 106.074),
+  B_Y5=c(0.280,	1.119,	13.110,	42.405,	82.643,	125.223,	142.842,	124.279),
+  B_Y6=c(-0.567,	0.108,	12.377,	44.048,	85.313,	113.849,	126.442,	114.552), 
+  B_Y7=c(-0.503,	-0.252,	4.924,	33.387,	72.776,	110.836,	129.093,	102.606),
+  B_Y8=c(0.104,	0.208,	5.397,	29.528,	62.948,	105.864,	137.779,	135.651),
+  B_Y9=c(0.107,	0.215,	9.282,	25.995,	25.995,	93.357,	109.721,	108.299))
 
 make_long <- function(df, sex_label) {
   df %>%
@@ -13,7 +58,7 @@ make_long <- function(df, sex_label) {
       values_to = "Response"
     ) %>%
     mutate(
-      Treatment = ifelse(grepl("^A_", Treatment_Animal), "DMSO", "C21"),
+      Treatment = ifelse(grepl("^A_", Treatment_Animal), "Vehicle", "C21"),
       Dose = 10^log10_dose,
       neglog = -log10(Dose),
       # keep positive for drm (tiny offset avoids exact zero)
@@ -21,7 +66,7 @@ make_long <- function(df, sex_label) {
     ) %>%
     filter(!is.na(Dose), Dose > 0, !is.na(Response_adj), !is.na(Treatment)) %>%
     mutate(
-      Treatment = factor(Treatment, levels = c("DMSO", "C21"))
+      Treatment = factor(Treatment, levels = c("Vehicle", "C21"))
     )
 }
 
@@ -29,7 +74,7 @@ fit_by_sex <- function(all_long, sex_name) {
   dat <- all_long %>% filter(Sex == sex_name)
 
   # Ensure Treatment has both levels in this subset
-  dat <- dat %>% mutate(Treatment = factor(Treatment, levels = c("DMSO", "C21")))
+  dat <- dat %>% mutate(Treatment = factor(Treatment, levels = c("Vehicle", "C21")))
 
   drm(
     Response_adj ~ Dose,
@@ -48,7 +93,7 @@ make_pred_grid <- function(all_long, sex_name, fit_obj) {
 
   grid <- expand.grid(
     logDose = seq(min_log, max_log, length.out = 500),
-    Treatment = factor(c("DMSO", "C21"), levels = c("DMSO", "C21"))
+    Treatment = factor(c("Vehicle", "C21"), levels = c("Vehicle", "C21"))
   ) %>%
     mutate(
       Sex = sex_name,
@@ -67,7 +112,7 @@ all_long <- bind_rows(
 ) %>%
   mutate(
     Sex = factor(Sex, levels = c("Female", "at2kof")),
-    Treatment = factor(Treatment, levels = c("DMSO", "C21")),
+    Treatment = factor(Treatment, levels = c("Vehicle", "C21")),
     Group = paste(Sex, Treatment, sep = "_")
   )
 
@@ -92,16 +137,41 @@ pred_grid <- bind_rows(
 ) %>%
   mutate(
     Sex = factor(Sex, levels = c("Female", "at2kof")),
-    Treatment = factor(Treatment, levels = c("DMSO", "C21")),
+    Treatment = factor(Treatment, levels = c("Vehicle", "C21")),
     Group = paste(Sex, Treatment, sep = "_")
   )
-library(drc)
-library(dplyr)
+
+# ---- Aesthetics ----
+# (keys MUST match Group exactly)
+group_colors <- c(
+  Female_Vehicle = "aquamarine4",
+  Female_C21  = "deeppink3",
+  at2kof_Vehicle = "aquamarine4",
+  at2kof_C21  = "deeppink3"
+)
+
+group_shapes <- c(
+  Female_Vehicle = 16,
+  Female_C21  = 16,
+  at2kof_Vehicle = 16,
+  at2kof_C21  = 16
+)
+
+group_linetypes <- c(
+  Female_Vehicle = "solid",
+  Female_C21  = "dashed",
+  at2kof_Vehicle = "solid",
+  at2kof_C21  = "dashed"
+)
+break_order <- c("Female_Vehicle", "Female_C21", "at2kof_Vehicle", "at2kof_C21")
+
+
+
 
 run_within_sex_tests <- function(all_long, sex_name) {
   dat <- all_long %>%
     filter(Sex == sex_name) %>%
-    mutate(Treatment = factor(Treatment, levels = c("DMSO", "C21")))
+    mutate(Treatment = factor(Treatment, levels = c("Vehicle", "C21")))
 
   fit_null <- drm(
     Response_adj ~ Dose,
@@ -121,7 +191,7 @@ run_within_sex_tests <- function(all_long, sex_name) {
   an <- anova(fit_null, fit_2curves)
 
   cat("\n====================================================\n")
-  cat(sprintf("Within-%s: DMSO vs C21 (LL.3)\n", sex_name))
+  cat(sprintf("Within-%s: Vehicle vs C21 (LL.3)\n", sex_name))
   cat("Global curve difference (any parameter):\n")
   print(an)
 
@@ -136,3 +206,130 @@ run_within_sex_tests <- function(all_long, sex_name) {
 # Run both
 res_female <- run_within_sex_tests(all_long, "Female")
 res_at2kof <- run_within_sex_tests(all_long, "at2kof")
+
+# ---- Separate plots from existing sum_df + pred_grid ----
+
+sum_female   <- sum_df   %>% filter(Sex == "Female")
+sum_at2kof   <- sum_df   %>% filter(Sex == "at2kof")
+
+pred_female  <- pred_grid %>% filter(Sex == "Female")
+pred_at2kof  <- pred_grid %>% filter(Sex == "at2kof")
+
+p_c57f <- ggplot() +
+  geom_errorbar(
+    data = sum_female,
+    aes(x = neglog, ymin = mean - sem, ymax = mean + sem, color = Group),
+    width = 0.08,
+    linewidth = 0.7
+  ) +
+  geom_point(
+    data = sum_female,
+    aes(x = neglog, y = mean, color = Group, shape = Group),
+    size = 2.6,
+    stroke = 1
+  ) +
+  geom_line(
+    data = pred_female,
+    aes(x = neglog, y = Response_hat, color = Group, linetype = Group, group = Group),
+    linewidth = 1.05
+  ) +
+  scale_x_reverse(limits = c(8.3, 4), breaks = 8:4) +
+  scale_y_continuous(
+    limits = c(0, 150),
+    breaks = seq(0, 150, 25),
+    expand = c(0, 0)
+  ) +
+  scale_color_manual(
+    values = group_colors,
+    breaks = c("Female_Vehicle", "Female_C21"),
+    labels = c("C57 Vehicle", "C57 C21")
+  ) +
+  scale_linetype_manual(
+    values = group_linetypes,
+    breaks = c("Female_Vehicle", "Female_C21"),
+    labels = c("C57 Vehicle", "C57 C21")
+  ) +
+  scale_shape_manual(
+    values = group_shapes,
+    breaks = c("Female_Vehicle", "Female_C21"),
+    labels = c("C57 Vehicle", "C57 C21")
+  ) +
+  labs(
+    x = expression(atop(-log[10] * "[M]", "Cumulative Carbachol Dose in Bath")),
+    y = "Relative Contractility\n[% High K]",
+    title = "Females"
+  ) +
+  coord_cartesian(ylim = c(0, NA), clip = "off") +
+  theme_classic(base_size = 14) +
+theme(
+  legend.title = element_blank(),
+  legend.position = "none",
+  legend.background = element_blank(),
+  legend.key = element_blank(),
+  plot.title = element_text(hjust = 0.5, face = "bold")
+)
+
+p_at2kof <- ggplot() +
+  geom_errorbar(
+    data = sum_at2kof,
+    aes(x = neglog, ymin = mean - sem, ymax = mean + sem, color = Group),
+    width = 0.08,
+    linewidth = 0.7
+  ) +
+  geom_point(
+    data = sum_at2kof,
+    aes(x = neglog, y = mean, color = Group, shape = Group),
+    size = 2.6,
+    stroke = 1
+  ) +
+  geom_line(
+    data = pred_at2kof,
+    aes(x = neglog, y = Response_hat, color = Group, linetype = Group, group = Group),
+    linewidth = 1.05
+  ) +
+  scale_x_reverse(limits = c(8.3, 4), breaks = 8:4) +
+  scale_y_continuous(
+    limits = c(0, 150),
+    breaks = seq(0, 150, 25),
+    expand = c(0, 0)
+  ) +
+  scale_color_manual(
+    values = group_colors,
+    breaks = c("at2kof_Vehicle", "at2kof_C21"),
+    labels = c("AT2KOF Vehicle", "AT2KOF C21")
+  ) +
+  scale_linetype_manual(
+    values = group_linetypes,
+    breaks = c("at2kof_Vehicle", "at2kof_C21"),
+    labels = c("AT2KOF Vehicle", "AT2KOF C21")
+  ) +
+  scale_shape_manual(
+    values = group_shapes,
+    breaks = c("at2kof_Vehicle", "at2kof_C21"),
+    labels = c("AT2KOF Vehicle", "AT2KOF C21")
+  ) +
+  labs(
+    x = expression(atop(-log[10] * "[M]", "Cumulative Carbachol Dose in Bath")),
+    y = "Relative Contractility\n[% High K]",
+    title = "AT2KO Females"
+  ) +
+  coord_cartesian(ylim = c(0, NA), clip = "off") +
+  theme_classic(base_size = 14) +
+theme(
+  legend.title = element_blank(),
+  legend.position = "none",
+  legend.background = element_blank(),
+  legend.key = element_blank(),
+  plot.title = element_text(hjust = 0.5, face = "bold")
+)
+
+print(p_c57f)
+print(p_at2kof)
+
+ggsave("C57f_Vehicle_vs_C21_model_SEM.png", p_c57f, width = 5, height = 4, units = "in", dpi = 600)
+ggsave("AT2KOf_Vehicle_vs_C21_model_SEM.png", p_at2kof, width = 5, height = 4, units = "in", dpi = 600)
+
+
+
+```
+
